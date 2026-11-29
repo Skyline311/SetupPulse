@@ -16,6 +16,7 @@ internal sealed partial class MainWindow : Form
     readonly Store store;
     readonly IHardware hardware;
     readonly SwitchEngine engine;
+    readonly DeferredProfileAudio deferredAudio;
     readonly DemoMixer? demoMixer;
     readonly bool demo, startHidden;
     readonly WebView2 web = new() { Dock = DockStyle.Fill };
@@ -48,6 +49,8 @@ internal sealed partial class MainWindow : Form
         settings = store.Load(); hardware = demo ? new DemoHardware() : new Hardware();
         if (demo) demoMixer = new DemoMixer(hardware);
         engine = new(hardware, store, id => Program.StartWatchdog(id, demo));
+        deferredAudio = new(hardware, store);
+        deferredAudioRefresh.Tick += async (_, _) => await RetryDeferredAudio();
         InitializeHomeAssistantSettings();
         InitializeUpdates();
         Text = demo ? "SetupPulse · Demo" : "SetupPulse"; Size = new(1240, 860); MinimumSize = new(960, 680); StartPosition = FormStartPosition.CenterScreen; BackColor = Color.FromArgb(23, 23, 23);
@@ -251,7 +254,7 @@ internal sealed partial class MainWindow : Form
     {
         if (busy || engine.Pending != null) throw new InvalidOperationException("Einstellungen können während eines Wechsels nicht gespeichert werden.");
         Validation.Settings(incoming);
-        incoming = incoming with { Profiles = incoming.Profiles.Select(p => p with { VerifiedHash = settings.Profiles.FirstOrDefault(old => old.Id == p.Id && old.Monitors != null && p.Monitors != null && Validation.MonitorHash(old.Monitors) == Validation.MonitorHash(p.Monitors))?.VerifiedHash }).ToList() };
+        incoming = incoming with { Profiles = incoming.Profiles.Select(p => ProfileVerification.ForSave(p, settings.Profiles.FirstOrDefault(old => old.Id == p.Id))).ToList() };
         var old = settings;
         bool autostartChanged = incoming.Preferences.StartWithWindows != old.Preferences.StartWithWindows;
         try { RegisterShortcuts(incoming); SetTrayScroll(incoming.Preferences.TrayScrollVolume); if (!demo && autostartChanged) SetAutostart(incoming.Preferences.StartWithWindows); store.Write("settings.json", incoming); settings = incoming; }
@@ -281,13 +284,17 @@ internal sealed partial class MainWindow : Form
     }
     async Task<object?> ApplyProfile(string id)
     {
+        CancelDeferredAudio();
         var p = settings.Profiles.Single(p => p.Id == id); var f = ProfileAudioSelection.Resolve(p, settings);
         var t = await Run(() => engine.Apply(p, f).GetAwaiter().GetResult()); activeProfile = id;
-        if (store.Read<Transaction>("transaction.json")?.Warning is { } warning)
-            tray.ShowBalloonTip(6000, "Audio nicht gewechselt", warning, ToolTipIcon.Warning);
+        if (store.Read<Transaction>("transaction.json") is { Warning: { } warning } completed)
+        {
+            if (f != null) { deferredAudio.Schedule(p, f, completed); if (deferredAudio.Pending) deferredAudioRefresh.Start(); }
+            tray.ShowBalloonTip(6000, "Audio noch nicht bereit", warning + (deferredAudio.Pending ? " SetupPulse versucht es innerhalb der nächsten zwei Minuten erneut, sobald der Monitorwechsel bestätigt ist." : ""), ToolTipIcon.Warning);
+        }
         if (t != null) ShowWindow(); return t;
     }
-    async Task<object?> ApplyAudio(string id) { var f = settings.AudioFavorites.Single(f => f.Id == id); return await Run(() => engine.Apply(null, f).GetAwaiter().GetResult()); }
+    async Task<object?> ApplyAudio(string id) { CancelDeferredAudio(); var f = settings.AudioFavorites.Single(f => f.Id == id); return await Run(() => engine.Apply(null, f).GetAwaiter().GetResult()); }
     sealed record MixerEndpointRequest(string DeviceId, float? Volume = null, bool? Muted = null, string? DefaultRole = null);
     sealed record MixerSessionRequest(string DeviceId, string SessionId, uint ProcessId, float? Volume = null, bool? Muted = null);
     sealed record MixerRouteRequest(string DeviceId, string SessionId, uint ProcessId, string? TargetDeviceId = null);
@@ -295,6 +302,7 @@ internal sealed partial class MainWindow : Form
     async Task<object> MixerEndpoint(MixerEndpointRequest request)
     {
         CheckMixerChange();
+        if (request.DefaultRole != null) CancelDeferredAudio();
         return await Run(() => { if (demo) demoMixer!.SetEndpoint(request.DeviceId, request.Volume, request.Muted, request.DefaultRole); else AudioMixer.SetEndpoint(request.DeviceId, request.Volume, request.Muted, request.DefaultRole); return true; }, mixerAction: true);
     }
     async Task<object> MixerSessionChange(MixerSessionRequest request)
@@ -340,7 +348,7 @@ internal sealed partial class MainWindow : Form
         info.UseShellExecute = true; Process.Start(info); return true;
     }
     sealed record AlignmentRequest(string Id, List<DisplaySetting> Monitors);
-    async Task<object> BeginAlignment() { var transaction = await Run(engine.BeginAlignment); activeProfile = null; return transaction; }
+    async Task<object> BeginAlignment() { CancelDeferredAudio(); var transaction = await Run(engine.BeginAlignment); activeProfile = null; return transaction; }
     async Task<object> UpdateAlignment(AlignmentRequest request) => await Run(() => engine.UpdateAlignment(request.Id, request.Monitors));
     object Confirm(string id)
     {
@@ -350,8 +358,8 @@ internal sealed partial class MainWindow : Form
         settings = settings with { Profiles = settings.Profiles.Select(p => p.Id == t.ProfileId ? p with { VerifiedHash = t.Hash } : p).ToList() };
         store.Write("settings.json", settings); return true;
     }
-    async Task<object> Rollback() { await Run(() => { if (engine.Pending is { } t) engine.Rollback(t); return true; }); activeProfile = null; return true; }
-    async Task<object> Rescue() { await Run(() => { engine.Rescue(); return true; }); activeProfile = null; return true; }
+    async Task<object> Rollback() { CancelDeferredAudio(); await Run(() => { if (engine.Pending is { } t) engine.Rollback(t); return true; }); activeProfile = null; return true; }
+    async Task<object> Rescue() { CancelDeferredAudio(); await Run(() => { engine.Rescue(); return true; }); activeProfile = null; return true; }
     object Export()
     {
         using var dialog = new SaveFileDialog { Filter = "SetupPulse JSON|*.json", FileName = "SetupPulse-Profile.json" };
@@ -493,6 +501,7 @@ internal sealed partial class MainWindow : Form
                 SystemEvents.PowerModeChanged -= PowerChanged;
                 Cleanup(refresh.Dispose);
                 Cleanup(volumeRefresh.Dispose);
+                Cleanup(deferredAudioRefresh.Dispose);
                 Cleanup(trayClicks.Dispose);
                 foreach (var id in hotkeys.Keys) if (IsHandleCreated) UnregisterHotKey(Handle, id);
                 Cleanup(tray.Dispose); Cleanup(trayIcon.Dispose); Cleanup(appIcon.Dispose); Cleanup(web.Dispose); Cleanup(() => quickMixerWindow?.Dispose()); Cleanup(shutdown.Dispose);

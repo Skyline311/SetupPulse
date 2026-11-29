@@ -25,7 +25,7 @@ _Beispiel mit simulierten Geräten. Neue Installationen beginnen ohne gespeicher
 - **Home Assistant:** optionale MQTT-Erkennung, separate Setup-/Audio-Auswahl per Dashboard oder Zigbee-Taster-Automation und Rückmeldung zu Wechseln und Fehlern. [Einrichtung](docs/HOME-ASSISTANT.md).
 - **Updates:** direkt im Tool nach stabilen GitHub Releases suchen und sie mit Paketprüfung und erhaltenen Einstellungen installieren. [Update-Anleitung](docs/UPDATES.md).
 - **Alltag:** optionaler Windows-Autostart, Hell-/Dunkel-/Systemmodus sowie Profilimport und -export.
-- **Bestätigung und Rücksetzung:** neue oder geänderte Monitoranordnungen innerhalb von 90 Sekunden bestätigen. Ohne Bestätigung versucht SetupPulse, den vorherigen Zustand wiederherzustellen.
+- **Bestätigung und Rücksetzung:** neue Monitor-Setups, andere beteiligte Monitore oder einen anderen Hauptmonitor innerhalb von 90 Sekunden bestätigen. Kleine Anpassungen behalten die Bestätigung. Ohne eine erforderliche Bestätigung versucht SetupPulse, den vorherigen Zustand wiederherzustellen.
 
 ## Loslegen
 
@@ -42,7 +42,9 @@ Mit einem fertigen Paket:
 
 Bereits bestätigte Monitoranordnungen wechseln später direkt. Beispielsweise verwendet `Strg+Alt+Num2` den Nummernblock, `Strg+Alt+2` die obere Ziffernreihe.
 
-Bleibt ein Audiogerät des Setups nicht verfügbar, wird der Monitorwechsel mit einer Warnung fortgesetzt. Die gespeicherte Audiozuordnung bleibt für spätere Wechsel erhalten. Die Bestätigungsknöpfe erscheinen, sobald der Wechsel bereit ist.
+Änderungen an Hz, Auflösung, Skalierung, Position, Ausrichtung oder verknüpftem Audio behalten die Bestätigung; das Monitor-Setup bleibt in Home Assistant verfügbar. Erforderliche Bestätigungsknöpfe erscheinen, sobald der Wechsel bereit ist.
+
+Bleibt ein Audiogerät des Setups zunächst nicht verfügbar, wird der Monitorwechsel mit einer Warnung fortgesetzt. Nach der Monitorbestätigung versucht SetupPulse die gespeicherte Audioauswahl bis zu zwei weitere Minuten nachzuholen. Eine andere Setup-/Audioauswahl oder eine geänderte Monitoranordnung beendet den Versuch. Ein App-Neustart setzt ihn nicht fort.
 
 Für unterschiedlich hohe Bildschirme bearbeitest du unter **Setups** die X-/Y-Positionen. Negatives Y verschiebt einen Monitor nach oben, positives Y nach unten. Speichere und aktiviere das Setup, um die Anordnung anzuwenden. Der Live-Höhenabgleich ist vorübergehend nicht verfügbar.
 
@@ -52,7 +54,7 @@ Unter **Audio-Mixer** regelst du Geräte und laufende Apps oder wählst deren Au
 
 ## Stand und Hilfe
 
-**Frühe Vorschau · 0.4.7.** Builds sind nicht signiert und benötigen breitere Hardwaretests. Wiederherstellung hängt von Windows, Treibern und angeschlossenen Geräten ab. Die Oberfläche ist derzeit deutschsprachig. Unter Einstellungen werden physische Bluetooth-Adapter und ihr Windows-Status angezeigt; Adapter-Umschaltung ist nicht enthalten.
+**Frühe Vorschau · 0.4.9.** Builds sind nicht signiert und benötigen breitere Hardwaretests. Wiederherstellung hängt von Windows, Treibern und angeschlossenen Geräten ab. Die Oberfläche ist derzeit deutschsprachig. Unter Einstellungen werden physische Bluetooth-Adapter und ihr Windows-Status angezeigt; Adapter-Umschaltung ist nicht enthalten.
 
 Hinweise zu Gerätekompatibilität, Einstellungen und Wiederherstellung stehen unter [Fehlersuche](docs/TROUBLESHOOTING.md) auf Englisch. Für Fehlerberichte die Issue-Vorlagen verwenden; Sicherheitsmeldungen sind in [SECURITY.md](SECURITY.md) beschrieben.
 

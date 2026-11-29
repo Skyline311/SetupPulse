@@ -106,6 +106,7 @@ internal sealed partial class MainWindow
             {
                 if (busy || engine.Pending != null) throw new InvalidOperationException("Ein Wechsel läuft bereits.");
                 var favorite = HomeAssistantProtocol.AudioSelection(settings, hardware.AudioInventory(), kind, id);
+                CancelDeferredAudio();
                 await Run(() => engine.Apply(null, favorite, cancellation).GetAwaiter().GetResult());
                 await SendState();
                 completion.TrySetResult();
