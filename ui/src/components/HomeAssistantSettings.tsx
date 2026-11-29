@@ -257,9 +257,10 @@ export function HomeAssistantSettings({
               </p>
             )}
             <p className="helper">
-              {info?.availableSetups.length ?? 0} Setups fernsteuerbar. Neue
-              oder geänderte Monitoranordnungen zuerst am PC aktivieren und
-              bestätigen.
+              {info?.availableSetups.length ?? 0} Setups fernsteuerbar. Neue Setups,
+              andere beteiligte Monitore oder ein anderer Hauptmonitor müssen
+              zuerst am PC bestätigt werden. Änderungen an Hz, Skalierung oder
+              Position behalten die Bestätigung.
             </p>
             <p className="helper">
               Audioausgabe, Mikrofon und verfügbare Audiofavoriten lassen sich in

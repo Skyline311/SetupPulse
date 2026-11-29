@@ -85,6 +85,29 @@ public sealed class EngineTests : IDisposable
         var hardware = new FakeHardware(); var engine = new SwitchEngine(hardware, Store, _ => { }); var d = new List<DisplaySetting> { Screen("tv") };
         Assert.Null(await engine.Apply(new("p", "TV", d, VerifiedHash: Validation.MonitorHash(d)), null)); Assert.Null(engine.Pending);
     }
+    [Theory] [InlineData(false)] [InlineData(true)]
+    public async Task RoutineEditSkipsAnotherConfirmationButStillVerifiesAndRollsBackFailures(bool failDisplay)
+    {
+        var hardware = new FakeHardware { FailDisplay = failDisplay };
+        var engine = new SwitchEngine(hardware, Store, _ => { });
+        var saved = new SetupProfile("pc", "PC", [Screen("tv")], VerifiedHash: Validation.MonitorHash([Screen("tv")]));
+        var edited = ProfileVerification.ForSave(saved with { Monitors = [Screen("tv") with { RefreshRate = 144 }] }, saved);
+        Assert.True(HomeAssistantProtocol.CanActivate(edited));
+        if (failDisplay)
+        {
+            await Assert.ThrowsAsync<Exception>(() => engine.Apply(edited, null));
+            Assert.Equal("rolledBack", Store.Read<Transaction>("transaction.json")!.Phase);
+            Assert.Equal("screen", hardware.Displays.Single().DeviceId);
+            Assert.Equal(2, hardware.DisplayWrites);
+        }
+        else
+        {
+            Assert.Null(await engine.Apply(edited, null)); Assert.Null(engine.Pending);
+            Assert.Equal(144, hardware.Displays.Single().RefreshRate); Assert.Equal(1, hardware.DisplayWrites);
+            Assert.Equal("confirmed", Store.Read<Transaction>("transaction.json")!.Phase);
+        }
+        Assert.Equal(1, hardware.DisplayValidations);
+    }
     [Fact]
     public async Task FailureAfterDisplayChangeRestoresBothSnapshots()
     {

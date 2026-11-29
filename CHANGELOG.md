@@ -2,6 +2,16 @@
 
 These entries describe local development versions. They are not announcements of published GitHub releases.
 
+## 0.4.9 - 2026-11-29
+
+- Preserve a saved setup's confirmation when editing refresh rate, resolution, scale, position, rotation, names or audio assignments. These edits no longer remove the setup from Home Assistant or require another confirmation on activation. Native display validation, readback and rollback remain in effect.
+- Require confirmation for new/imported/duplicated monitor setups, changes to the participating monitors or a different primary monitor. An already unconfirmed setup still needs its initial local confirmation.
+
+## 0.4.8 - 2026-11-06
+
+- Retry linked setup audio for up to two additional minutes when HDMI audio becomes available after the initial readiness window. Wait for display confirmation and leave monitor settings unchanged during the retry.
+- Cancel delayed audio when another setup/audio selection is made, the saved assignment or active monitor layout changes, or an external default-device choice supersedes it. Do not resume these temporary retries after application restart.
+
 ## 0.4.7 - 2026-11-01
 
 - Show confirmation buttons and the Enter hint only when the monitor transition is ready. Keep a separate progress message while settings are being applied and reject premature confirmation in the engine.

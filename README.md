@@ -25,7 +25,7 @@ _Example with simulated devices. New installations start without saved setups._
 - **Home Assistant:** optional MQTT discovery, independent setup/audio selection from dashboards or Zigbee-button automations, and switch/error feedback. [Setup guide](docs/HOME-ASSISTANT.md).
 - **Updates:** check for public stable GitHub Releases and install them from the app, with package verification and preserved settings. [Update guide](docs/UPDATES.md).
 - **Everyday use:** optional start with Windows, light/dark/system themes, and profile import/export.
-- **Confirmation and recovery:** new or changed monitor layouts must be confirmed within 90 seconds; otherwise SetupPulse attempts to restore the previous arrangement.
+- **Confirmation and recovery:** confirm new monitor setups, different participating monitors or a new primary display within 90 seconds. Routine edits keep their confirmation. Without a required confirmation, SetupPulse attempts to restore the previous arrangement.
 
 ## Getting started
 
@@ -42,7 +42,9 @@ First run:
 
 Confirmed monitor layouts switch directly on later uses. For example, `Ctrl+Alt+Num2` uses the number pad; `Ctrl+Alt+2` uses the number row.
 
-If a setup's audio device remains unavailable, the monitor switch continues with a warning and keeps its saved audio assignment for later use. Confirmation controls appear once the switch is ready.
+Edits to refresh rate, resolution, scaling, position, rotation or linked audio keep a confirmed monitor setup available in Home Assistant. Confirmation controls appear once a switch needing approval is ready.
+
+If a setup's audio device remains unavailable, the monitor switch continues with a warning. After display confirmation, SetupPulse can retry the saved audio selection for up to two additional minutes. Another setup/audio selection or a changed monitor layout cancels the retry; restarting the app does not resume it.
 
 For displays at different heights, edit a setup under **Setups** and adjust its X/Y positions. Negative Y moves a display up; positive Y moves it down. Save and activate the setup to apply the layout. Live height adjustment is temporarily unavailable.
 
@@ -52,7 +54,7 @@ Under **Audio-Mixer**, adjust devices and running apps or choose an app's output
 
 ## Status and help
 
-**Early preview · 0.4.7.** Builds are unsigned and need broader hardware testing. Recovery depends on Windows, drivers, and connected devices. The current interface is in German. Settings show physical Bluetooth adapters and their Windows status; adapter switching is not included.
+**Early preview · 0.4.9.** Builds are unsigned and need broader hardware testing. Recovery depends on Windows, drivers, and connected devices. The current interface is in German. Settings show physical Bluetooth adapters and their Windows status; adapter switching is not included.
 
 For device compatibility, settings, and recovery, see [Troubleshooting](docs/TROUBLESHOOTING.md). Report problems using the repository's issue templates; security reports are covered by [SECURITY.md](SECURITY.md).
 

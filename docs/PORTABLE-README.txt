@@ -17,6 +17,15 @@ device/app volume, mute, and app outputs. Bluetooth-adapter switching is not inc
    a separate process attempts to restore the previous state. Drivers can still
    refuse a restoration; preview builds need hardware testing.
 
+Edits to Hz, resolution, scale, position, rotation or audio keep a confirmed setup
+available in Home Assistant. Different participating monitors or a new primary
+display need another confirmation. New, copied and imported setups need an initial
+confirmation. Native display validation and rollback remain active.
+
+If HDMI audio becomes available late, SetupPulse can retry linked audio for two
+additional minutes after the initial wait, once the display switch is confirmed.
+Another setup/audio choice or a changed display layout cancels this temporary retry.
+
 Closing the window normally leaves SetupPulse in the system tray. Use the tray
 menu's "Beenden" item to exit before replacing the EXE. Settings are stored in
 %LOCALAPPDATA%\SetupSwitch, not next to the executable. The UI is currently German.
@@ -55,9 +64,16 @@ Dieses Paket enthält eine nicht signierte frühe Vorschau für Windows 11 x64.
 ZIP entpacken und SetupPulse.exe starten. Falls erforderlich, die oben verlinkte
 WebView2 Evergreen Runtime installieren. Die .NET-Laufzeit ist enthalten.
 
-Monitor-Setups mit direkter Audioauswahl speichern; Favoriten sind optional. Neue oder geänderte
-Monitoranordnungen innerhalb von 90 Sekunden mit Enter bestätigen. Ohne Bestätigung
-versucht der Rücksetzungsprozess die Wiederherstellung; sie hängt auch vom Treiber ab.
+Monitor-Setups mit direkter Audioauswahl speichern; Favoriten sind optional. Neue
+Setups, andere beteiligte Monitore oder einen anderen Hauptmonitor innerhalb von
+90 Sekunden mit Enter bestätigen. Änderungen an Hz, Auflösung, Skalierung,
+Position, Ausrichtung oder Audio behalten eine bestehende Bestätigung. Ohne eine
+erforderliche Bestätigung versucht der Rücksetzungsprozess die Wiederherstellung;
+sie hängt auch vom Treiber ab. Windows-Prüfung und Rücksetzung bleiben aktiv.
+
+Verspätet verfügbares HDMI-Audio kann nach der Monitorbestätigung bis zu zwei
+weitere Minuten nachgeholt werden. Andere Setup-/Audioauswahlen oder eine geänderte
+Monitoranordnung beenden diesen Versuch; ein App-Neustart setzt ihn nicht fort.
 
 Strg+Alt+Num2 verwendet den Nummernblock, Strg+Alt+2 die obere Ziffernreihe.
 Audiofavoriten funktionieren unabhängig von den Monitoren. Bluetooth-Umschaltung
